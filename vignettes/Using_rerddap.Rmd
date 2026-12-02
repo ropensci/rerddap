@@ -100,7 +100,7 @@ and selecting the index of the package.  The main functions used here are:
 * search a list of  <span style="color:red">ERDDAP™</span> servers for terms - `global_search(query, server_list, which_service)`
 * get a list of datasets on an <span style="color:red">ERDDAP™</span> server - `ed_datasets(which = "tabledap", url = eurl())`
 * obtain information about a dataset - `info(datasetid, url = eurl(), ...)`
-* estimate the size of a `griddap()` request without making the request - `estimate_griddap_sizen(info,..., fields= "all", stride  = 1L, spacing = list(), verbose = TRUE)`
+* estimate the size of a `griddap()` request without making the request - `estimate_griddap_size(info,..., fields= "all", stride  = 1L, spacing = list(), verbose = TRUE)`
 * extract data from a griddap dataset - `griddap(x, ..., fields = "all", stride = 1, fmt = "nc", url = eurl(), store = disk(), read = TRUE, callopts = list())`
 * extract data from a tabledap dataset - `tabledap(x, ..., fields = NULL, distinct = FALSE, orderby = NULL, orderbymax = NULL, orderbymin = NULL, orderbyminmax = NULL, units = NULL, url = eurl(), store = disk(), callopts = list())`
 

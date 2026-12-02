@@ -8,13 +8,15 @@
 #' @param fields (character) Fields to return, in a character vector.
 #' @param stride (integer) How many values to get. 1 = get every value, 2 = get
 #' every other value, etc. Default: 1 (i.e., get every value)
-#' @param fmt (character) One of csv or nc (for netcdf). Default: nc
+#' @param fmt (character) One of csv, nc (for netcdf), or parquet (requires
+#' ERDDAP >= 2.25 on the server). Default: nc
 #' @param url A URL for an ERDDAP server. Default:
 #' https://upwell.pfeg.noaa.gov/erddap/ - See [eurl()] for 
 #' more information
 #' @param store One of \code{\link{disk}} (default) or \code{\link{memory}}. You
-#' can pass options to \code{\link{disk}}. Beware: if you choose \code{fmt="nc"},
-#' we force \code{store=disk()} because nc files have to be written to disk.
+#' can pass options to \code{\link{disk}}. Beware: if you choose \code{fmt="nc"}
+#' or \code{fmt="parquet"}, we force \code{store=disk()} because those files
+#' have to be written to disk.
 #' @param read (logical) Read data into memory or not. Does not apply when
 #' \code{store} parameter is set to memory (which reads data into memory).
 #' For large csv, or especially netcdf files, you may want to set this to
@@ -22,8 +24,9 @@
 #' read in data piecemeal later. Default: \code{TRUE}
 #' @param callopts Curl options passed on to \code{\link[crul]{verb-GET}}
 #'
-#' @return An object of class \code{griddap_csv} if csv chosen or
-#' \code{griddap_nc} if nc file format chosen. 
+#' @return An object of class \code{griddap_csv} if csv chosen,
+#' \code{griddap_nc} if nc file format chosen, or \code{griddap_parquet}
+#' (which also inherits from \code{griddap_nc}) if parquet chosen.
 #' 
 #' \itemize{
 #'  \item \code{griddap_csv}: a data.frame created from the downloaded csv 

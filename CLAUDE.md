@@ -1,10 +1,10 @@
 # CLAUDE.md
 
-Guidance for Claude Code working **on** the rerddap package source (drop this at the repo root of `ropensci/rerddap`; it currently lives beside `SKILL.md` because no local checkout exists in this environment). rerddap is the rOpenSci R client for ERDDAP(TM) servers — `info()`, `griddap()`, `tabledap()`, search, caching, conversions. R >= 4.0.
+Guidance for Claude Code working **on** the rerddap package source. rerddap is the rOpenSci R client for ERDDAP(TM) servers — `info()`, `griddap()`, `tabledap()`, search, caching, conversions. R >= 4.0.
 
 ## Skill vs. this file
 
-`SKILL.md` in this same directory is LLM-targeted guidance for *writing user code that calls rerddap*. When helping a user *use* rerddap, defer to the skill. **This file is for working on the package source itself.**
+`inst/agentic-skills/SKILL.md` (installed with the package) is LLM-targeted guidance for *writing user code that calls rerddap*. When helping a user *use* rerddap, defer to the skill. **This file is for working on the package source itself.** When you add, remove, or change a user-facing feature (new export, argument, return class, error behavior), update `SKILL.md` in the same change and bump its `metadata.version` to the package version.
 
 ## Commands
 
@@ -34,9 +34,9 @@ _R_CHECK_CRAN_INCOMING_=FALSE R CMD check --as-cran --no-manual rerddap_*.tar.gz
 - `utils.R` — `dimvars()`, `getvar()`, `getvars()`, etc. **This exact helper set is independently re-implemented (copy, not shared) in rerddapXtracto's and rerddapUtils's own `utils.R`.** A bug fix here doesn't propagate — check the sibling packages' repos too.
 - `version.R` — `version()`, queries `/erddap/version`; gates `fmt = "parquet"` support (requires ERDDAP >= 2.25) in `grid.R`/`table.R`.
 
-## Known Landmine: `quit()` in Network Error Handlers
+## Network Error Handling
 
-Several functions wrap their `crul` GET call in `tryCatch()` and call **`quit(save = "no", status = 1)`** in the `error` handler instead of `stop()`/returning an error object — currently in `grid.R` (x2), `table.R` (x2), `fipscounty.R`, `keywords.R`, `convert_time.R`, `convert_units.R`, and `servers.R`. This means a transient network failure or unreachable server **terminates the caller's entire R session**, not just the function call — a serious landmine for interactive use, Shiny apps, or any long-running script. If you touch any of these functions, strongly consider replacing `quit()` with a normal `stop()`/condition and flagging it for a fix; don't copy the pattern into new code.
+All `crul` GET calls that used to call `quit()` on failure (`grid.R`, `table.R`, `fipscounty.R`, `keywords.R`, `convert_time.R`, `convert_units.R`, `servers.R`, `version.R`, `erddap_GET()` in `zzz.r`) now raise `cli::cli_abort(..., class = "rerddap_http_error", parent = e)` as of 1.3.1. Follow that pattern in new code — never `quit()`. HTTP error *responses* from the server (status > 201) still go through `err_handle()`/`err_handle2()` in `zzz.r`, which use plain `stop()` with the server's message.
 
 ## Duplicated in rerddapUtils
 

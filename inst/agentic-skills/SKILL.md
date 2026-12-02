@@ -3,7 +3,7 @@ name: rerddap
 description: Help users write correct R code with rerddap to search, retrieve, cache, or convert oceanographic and environmental data from ERDDAP(TM) servers. Use when users need to call info(), griddap(), tabledap(), ed_search(), ed_search_adv(), global_search(), estimate request size, manage the rerddap cache, point at a non-default ERDDAP server, or convert times/units/FIPS codes/keywords via rerddap's convert_* helpers.
 metadata:
   author: Roy Mendelssohn (@rmendels)
-  version: "1.0"
+  version: "1.3.1"
 license: MIT
 ---
 
@@ -61,8 +61,10 @@ ed_datasets('tabledap')
 - Every dimension argument must be length 2, even for a single value: `c(x, x)`.
 - `'last'` (or any string containing it) grabs the most recent value on that dimension.
 - `stride` subsamples; order follows the dimension order shown by `print(out)`.
-- `fmt`: `"nc"` (default, via ncdf4), `"csv"`, or `"parquet"` (needs ERDDAP >= 2.25).
-- `store`: `disk()` (default, cached on disk) or `memory()` (skip caching, return in-session).
+- `fmt`: `"nc"` (default, via ncdf4), `"csv"`, or `"parquet"` (needs ERDDAP >= 2.25 — check with `version(url)`).
+- `store`: `disk()` (default, cached on disk) or `memory()`. **`memory()` only takes effect with `fmt = "csv"`** — for `"nc"` and `"parquet"` it is silently forced back to `disk()` because those files must be written to disk.
+- `read = FALSE`: download (and cache) the file but don't read it into R — use for large requests, then read pieces yourself with `ncdf4` from `attr(x, 'path')`.
+- `callopts`: curl options passed to `crul`, e.g. `callopts = list(timeout = 120)`.
 
 ```r
 out <- info('erdVHNchlamday')
@@ -83,9 +85,14 @@ griddap(out,
   stride = c(2, 4, 4)
 )
 
-# read into memory instead of caching to disk
+# read into memory instead of caching to disk (csv only; nc/parquet always go to disk)
 griddap(out, time = c('2015-04-01', '2015-04-10'), latitude = c(18, 21),
-  longitude = c(-120, -119), store = memory())
+  longitude = c(-120, -119), fmt = 'csv', store = memory())
+
+# large request: fetch to the cache but don't read into R
+big <- griddap(out, time = c('2015-01-01', '2015-12-31'), latitude = c(18, 30),
+  longitude = c(-130, -110), read = FALSE)
+attr(big, 'path')   # netCDF file to open with ncdf4 and read piecemeal
 ```
 
 ## tabledap(): Tabular Data
@@ -95,6 +102,7 @@ griddap(out, time = c('2015-04-01', '2015-04-10'), latitude = c(18, 21),
 - `distinct`, `orderby`, `orderbymax`/`orderbymin`/`orderbyminmax` push sorting/dedup to the server.
 - `units`: `'udunits'` (e.g. `degree_C`) or `'ucum'` (e.g. `Cel`).
 - `fmt`: `"csv"` (default) or `"parquet"` (needs ERDDAP >= 2.25) — no `"nc"` option for tabledap.
+- `store`: `disk()` (default) or `memory()`; `callopts` passes curl options.
 
 ```r
 tabledap('erdCinpKfmBT',
@@ -114,7 +122,7 @@ tabledap('sg114_3', fields = c('longitude', 'latitude', 'trajectory'),
 
 ## Before You Download: estimate_griddap_size()
 
-Wide time/space `griddap()` requests can be many GB and blow past ERDDAP server limits. `estimate_griddap_size()` uses only `info()` metadata — no network request — to estimate point counts and bytes per variable before you fetch anything.
+Wide time/space `griddap()` requests can be many GB and blow past ERDDAP server limits. `estimate_griddap_size()` (exported as of rerddap 1.3.1; in 1.3.0 call it as `rerddap:::estimate_griddap_size()`) uses only `info()` metadata — no network request beyond the `info()` call — to estimate point counts and bytes per variable before you fetch anything. It also accepts `fields` and `stride` with the same meaning as in `griddap()`.
 
 ```r
 out <- info('erdMH1chla8day')
@@ -136,7 +144,7 @@ If a dimension's spacing can't be inferred from the dataset's metadata, it warns
 ```r
 cache_setup(temp_dir = TRUE)   # use a session-only temp cache (skips interactive path prompt)
 cache_info()                   # cache path + file count
-cache_list()                   # nc & csv files currently in cache
+cache_list()                   # nc, csv & parquet files currently in cache
 cache_details(chl)             # size + summary for one cached result (or cache_details() for all)
 cache_delete(chl)              # delete the file(s) behind one griddap()/tabledap() result
 cache_delete_all()             # wipe the whole cache
@@ -146,7 +154,7 @@ Don't hand-roll your own caching layer around rerddap calls — repeated identic
 
 ## Non-Default ERDDAP Servers
 
-Every function takes a `url` argument (default `eurl()`, NOAA's CoastWatch/PolarWatch ERDDAP). Point at any other ERDDAP server the same way:
+Every function takes a `url` argument (default `eurl()`, which is `https://upwell.pfeg.noaa.gov/erddap/` unless the `RERDDAP_DEFAULT_URL` environment variable is set). Point at any other ERDDAP server the same way:
 
 ```r
 servers()                                       # data.frame of known public ERDDAP servers
@@ -155,18 +163,48 @@ info('IMI_CONN_2D', url = 'http://erddap.marine.ie/erddap/')
 
 # set a session/project-wide default instead of passing url= everywhere
 Sys.setenv(RERDDAP_DEFAULT_URL = 'https://coastwatch.pfeg.noaa.gov/erddap/')
-eurl()   # reflects the env var once set
+eurl()   # reflects the env var once set (include the trailing slash)
+
+version('https://coastwatch.pfeg.noaa.gov/erddap/')   # server's ERDDAP version, e.g. before fmt = 'parquet'
+
+# info() passes extra named args to crul as curl options (also used for its dataset-type lookup)
+info('erdMH1chla8day', timeout = 60)
 ```
 
 ## Output Objects
 
 - `info()` → class `info`: `list(variables, alldata, base_url)`, `print.info` shows dims/vars.
-- `griddap()` → class `griddap_nc` / `griddap_csv` / `griddap_parquet`; attrs `datasetid`, `path`, `url`. For parquet, the return value is `list(summary, data)`.
+- `griddap()` → class `griddap_nc` (`list(summary, data)`), `griddap_csv` (a `data.frame`), or `griddap_parquet` (also `list(summary, data)`, and it **also inherits from `griddap_nc`**, so test with `inherits(x, 'griddap_nc')` to cover both; the parquet class was added in 1.3.1 — earlier versions returned plain `griddap_nc`). Attrs `datasetid`, `path`, `url`. Use `x$data` for the data.frame.
 - `tabledap()` → class `tabledap` (a `data.frame` subclass); attrs `datasetid`, `path`, `url`, `units`.
 
 ```r
 attr(chl, 'datasetid'); attr(chl, 'path'); attr(chl, 'url')   # metadata lives in attributes
 browse(chl)                                                    # open the dataset's ERDDAP info page
+```
+
+## Error Handling
+
+As of rerddap 1.3.1, network failures (server unreachable, curl error) raise a classed error, `rerddap_http_error`, instead of ending the R session. Catch it specifically so other errors still surface:
+
+```r
+res <- tryCatch(
+  griddap(out, time = c('last', 'last'), latitude = c(18, 21), longitude = c(-120, -119)),
+  rerddap_http_error = function(e) {
+    message('ERDDAP request failed: ', conditionMessage(e))
+    NULL
+  }
+)
+```
+
+Request errors the server *did* answer (bad dimension names, out-of-range values) are ordinary `stop()` errors, not `rerddap_http_error`. **Wrong pattern (pre-1.3.1 advice):** relying on rerddap never returning control after a network failure — older versions called `quit()`, new code should use `tryCatch()`.
+
+## Valid Values for ed_search_adv()
+
+rerddap ships character vectors of valid values for `ed_search_adv()` arguments, taken from a snapshot of the default server (other servers may differ): `institutions`, `ioos_categories`, `keywords`, `longnames`, `standardnames`, `variablenames`.
+
+```r
+grep('sea_surface', standardnames, value = TRUE)
+ed_search_adv(standard_name = 'sea_surface_temperature', protocol = 'griddap')
 ```
 
 ## Conversion Helpers
@@ -194,6 +232,9 @@ key_words(cf = 'air_pressure')                     # CF standard name -> GCMD sc
 | tabledap constraint written as a named argument, `time = '>=2020-01-01'` | Constraints are quoted strings in `...`: `'time>=2020-01-01'` |
 | Large `griddap()` bounding box / time range with `stride = 1` | Run `estimate_griddap_size()` first, or set `stride` to subsample |
 | Assuming `fmt = 'parquet'` always works | Requires ERDDAP >= 2.25 on that server; both functions `stop()` otherwise |
+| `griddap(..., store = memory())` with the default `fmt = 'nc'`, expecting nothing on disk | `memory()` only applies to `fmt = 'csv'`; nc/parquet are always written to the cache |
+| Checking `class(x)[1] == 'griddap_nc'` | Use `inherits(x, 'griddap_nc')` — parquet results are `griddap_parquet` first |
+| Wrapping calls in `try()` and treating any error as a network outage | Catch `rerddap_http_error` specifically with `tryCatch()` |
 | Re-running an identical expensive request every session expecting it to hit the network | It's already disk-cached by URL+args hash; check `cache_list()`/`cache_info()` before assuming otherwise |
 
 ## Quick Reference
@@ -215,4 +256,6 @@ key_words(cf = 'air_pressure')                     # CF standard name -> GCMD sc
 | Units conversion (UDUNITS <-> UCUM) | `convert_units()` |
 | FIPS county code <-> name | `fipscounty()` |
 | CF standard name -> GCMD keyword | `key_words()` |
+| ERDDAP version of a server (parquet needs >= 2.25) | `version()` |
+| Valid values for `ed_search_adv()` arguments | `institutions`, `ioos_categories`, `keywords`, `longnames`, `standardnames`, `variablenames` |
 | Default/custom server URL | `eurl()`, `Sys.setenv(RERDDAP_DEFAULT_URL = ...)` |

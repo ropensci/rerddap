@@ -3,9 +3,9 @@
 #' @export
 #' @param x File names
 #' @family cache
-#' @details Can be used to list details for all files, both .nc and .csv
-#' types, or details for just individual files of class \code{tabledap},
-#' \code{griddap_nc}, and \code{griddap_csv}
+#' @details Can be used to list details for all files (.nc, .csv and
+#' .parquet), or details for just individual files of class \code{tabledap},
+#' \code{griddap_nc}, \code{griddap_parquet}, and \code{griddap_csv}
 #' @examples \dontrun{
 #' # List details for all cached files
 #' cache_details()
@@ -72,8 +72,24 @@ file_info_ <- function(x) {
             info = if (!is.na(fs))
               names(read.csv(x, nrows = 1, stringsAsFactors = FALSE)) else NA
        )
-     }
+     },
+     parquet = {
+       list(type = "parquet",
+            size = if (!is.na(fs)) getsize(fs) else NA,
+            info = if (!is.na(fs)) parquet_colnames(x) else NA
+       )
+     },
+     list(type = "other",
+          size = if (!is.na(fs)) getsize(fs) else NA,
+          info = NA
+     )
   )
+}
+
+# column names of a parquet file, read from its schema (not its data)
+parquet_colnames <- function(x) {
+  schema <- nanoparquet::read_parquet_schema(x)
+  schema$name[is.na(schema$num_children)]
 }
 
 getsize <- function(x) {
@@ -91,8 +107,8 @@ print.rerddap_cache_info <- function(x, ...) {
       if (!any(is.na(x[[i]]$info))) {
         print(x[[i]]$info)
       }
-    } else {
-      cat("info: (csv columns)", sep = "\n")
+    } else if (x[[i]]$type %in% c("csv", "parquet")) {
+      cat(sprintf("info: (%s columns)", x[[i]]$type), sep = "\n")
       if (!any(is.na(x[[i]]$info))) {
         print(x[[i]]$info)
       }

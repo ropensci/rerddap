@@ -61,7 +61,7 @@
 #'     longitude = c(-140, -110),
 #'     time      = c("2020-01-01", "2020-12-31"))
 #' }
-
+#' @export
 estimate_griddap_size <- function(info,
                                   ...,
                                   fields  = "all",

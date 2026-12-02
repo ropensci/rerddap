@@ -26,6 +26,7 @@ griddap('erdVHNchlamday',
 (x <- cache_list())
 cache_details(x$nc[1])
 cache_details(x$csv[1])
+cache_details(x$parquet[1])
 cache_details()
 
 # delete files by name in cache

@@ -73,7 +73,7 @@ griddap <- function(datasetx, ..., fields = 'all', stride = 1, fmt = "nc",
   outclasses <- switch(fmt,
                        nc      = c("griddap_nc",  "nc",  "list"),
                        csv     = c("griddap_csv", "csv", "data.frame"),
-                       parquet = c("griddap_nc",  "nc",  "list"))
+                       parquet = c("griddap_parquet", "griddap_nc", "nc", "list"))
   read <- toggle_read(read, store)
 #  structure(
 #    read_all(resp, fmt, read),
@@ -152,17 +152,8 @@ print.griddap_csv <- function(x, ...) {
 
 #' @export
 print.griddap_parquet <- function(x, ...) {
-  finfo <- file_info(attr(x, "path"))
-  cat(sprintf("<ERDDAP(TM) griddap> %s", attr(x, "datasetid")), sep = "\n")
-  path <- attr(x, "path")
-  path2 <- if (file.exists(path)) path else "<beware: file deleted>"
-  cat(sprintf("   Path: [%s]", path2), sep = "\n")
-  if (attr(x, "path") != "memory") {
-    cat(sprintf("   Last updated: [%s]", finfo$mtime), sep = "\n")
-    cat(sprintf("   File size:    [%s mb]", finfo$size), sep = "\n")
-  }
-  cat(sprintf("   Dimensions: [%s X %s]\n", NROW(x), NCOL(x)), sep = "\n")
-  print(tibble::as_tibble(x))
+  # parquet results share the list(summary, data) layout of griddap_nc
+  NextMethod()
 }
 
 

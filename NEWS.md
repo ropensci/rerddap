@@ -5,6 +5,9 @@ rerddap 1.3.1
 * changed 'info()' so that curl options can be passed
 * updated vignette
 * added agentic skills
+* 'estimate_griddap_size()' is now exported
+* 'griddap()' with fmt = "parquet" now returns class 'griddap_parquet' (which also inherits from 'griddap_nc')
+* 'cache_list()' and 'cache_details()' now handle cached parquet files
 
 
 rerddap 1.3.0

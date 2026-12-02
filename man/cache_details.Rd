@@ -13,9 +13,9 @@ cache_details(x)
 Get details of cached files
 }
 \details{
-Can be used to list details for all files, both .nc and .csv
-types, or details for just individual files of class \code{tabledap},
-\code{griddap_nc}, and \code{griddap_csv}
+Can be used to list details for all files (.nc, .csv and
+.parquet), or details for just individual files of class \code{tabledap},
+\code{griddap_nc}, \code{griddap_parquet}, and \code{griddap_csv}
 }
 \examples{
 \dontrun{
