@@ -9,6 +9,24 @@ license: MIT
 
 rerddap is a general purpose R client for ERDDAP(TM) servers — servers that serve gridded data (`griddap`) and tabular data (`tabledap`), mostly NOAA earth-science datasets.
 
+## Required Workflow: Write the Script, Get Approval, Then Run
+
+**Never just fetch a result.** Every rerddap call you make on the user's behalf — including "quick" exploratory ones like `info()`, `ed_search()`, or `version()` — must go through a saved R script that the user has seen and approved. A number, table, or plot you report must always be traceable to a script file the user can re-run. Follow these steps every time:
+
+1. **Write the code to a file first.** Save a complete, self-contained R script in the user's working directory (e.g. `rerddap_<short-task-name>.R`; ask if they prefer another location). It must run top-to-bottom in a fresh R session: `library(rerddap)` and any other packages, every argument written out, nothing relying on objects from an earlier interactive session.
+2. **Show the code and ask for approval.** Display the full script and its path, say briefly what it will request (server, dataset, region, time range, and the `estimate_griddap_size()` figure for any `griddap()` request), and wait for an explicit yes. Do not run anything before that.
+3. **Run exactly what was saved.** Once approved, run the saved file itself (e.g. `Rscript rerddap_<task>.R`, or `source()` it) — never a retyped or edited copy. If the code needs any change (an error, a wrong range, a user request), edit the file, show the change, and ask for approval again before re-running.
+4. **Report results with their source.** When you give results, name the script that produced them, and the output files it wrote.
+
+Make each script reproducible:
+
+- **Header comment:** purpose, date written, and the dataset ID(s) and server used.
+- **Pin the server:** pass `url = '...'` explicitly to every call (or set `Sys.setenv(RERDDAP_DEFAULT_URL = ...)` at the top of the script) rather than relying on whatever the default happens to be.
+- **Pin the time range:** avoid `'last'` in a script meant to be reproducible — it returns different data on every run. If the user wants the latest data, resolve it once, then write the actual date into the script (keep a comment noting it was the latest value on that date).
+- **Save outputs to files** (`write.csv()`, `saveRDS()`, `ggsave()`, etc.) with the paths written in the script, rather than only printing them to the console.
+- **Record the environment:** end the script with `sessionInfo()` (or at least `packageVersion('rerddap')`) so the package versions used are on record.
+- **One analysis, one script:** when a follow-up step builds on earlier results, extend the same script (or `source()` the earlier one) so the whole chain still runs end to end; don't leave the pipeline split across ad-hoc calls.
+
 ## Core Principle: info() Before Data
 
 `griddap()` and `tabledap()` need exact dimension names, variable names, and actual data ranges — these come from `info()`, never from guessing. Both functions accept the `info` object directly (skips a re-fetch of metadata).
@@ -227,6 +245,8 @@ key_words(cf = 'air_pressure')                     # CF standard name -> GCMD sc
 
 | Mistake | Fix |
 |---|---|
+| Running rerddap calls directly and reporting the answer | Write a script file, show it, get approval, then run that file (see Required Workflow) |
+| Using `time = c('last', 'last')` in a script meant to be reproducible | Resolve the latest date once and write it into the script |
 | Calling `griddap()`/`tabledap()` with dimension names/ranges guessed instead of read from `info()` | Always `print(out)` or inspect `out$alldata` first |
 | Dimension arg of length 1, e.g. `time = '2020-01-01'` | All dims are length-2: `c('2020-01-01', '2020-01-01')` for a single value |
 | tabledap constraint written as a named argument, `time = '>=2020-01-01'` | Constraints are quoted strings in `...`: `'time>=2020-01-01'` |
