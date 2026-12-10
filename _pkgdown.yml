@@ -25,6 +25,7 @@ reference:
   contents:
   - info
   - browse
+  - as_data_dict
   
 
 - title: Subset and Download Data

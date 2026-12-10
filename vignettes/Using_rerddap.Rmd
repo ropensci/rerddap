@@ -944,6 +944,38 @@ For help in dealing with the cache, see:
 
 
 
+### Writing a data dictionary (`data-dict.yaml`)
+
+[data-dict](https://data-dict.tidyverse.org/) is a YAML format from Posit and the tidyverse team for describing the tables and columns of a dataset. Tools such as `querychat` read it, and the `data-dict` command line tool validates a dictionary against the data.  `as_data_dict()` builds one from the metadata in an `info()` object.  ERDDAP™ `long_name` attributes become column labels, `units` become units, the dataset `title` and `summary` become the dictionary's label and description, and so on.
+
+Given only the `info()` object, every variable in the dataset is described, with ranges taken from the `actual_range` attributes:
+
+```{r, eval = FALSE, echo = TRUE}
+kfm_info <- info("erdCinpKfmBT")
+kfm_dict <- as_data_dict(kfm_info)
+kfm_dict
+```
+
+Passing the result of `griddap()` or `tabledap()` as `data` restricts the dictionary to the columns actually downloaded.  Every limit then describes the extract, not the whole dataset: column ranges, example values, and the time and space coverage are all taken from the downloaded data.  A column whose downloaded values are all missing gets an open range and a `todo` note instead of the dataset-wide limits.  Giving `file` writes the dictionary to disk (this needs the `yaml` package):
+
+```{r, eval = FALSE, echo = TRUE}
+lobster <- tabledap(kfm_info,
+  fields = c("station", "time", "latitude", "longitude", "depth",
+             "Panulirus_interruptus_Mean_Density"),
+  "time>=2007-06-24", "time<=2007-07-01")
+dict_dir <- file.path(tempdir(), "lobster")
+dir.create(dict_dir)
+nanoparquet::write_parquet(as.data.frame(lobster),
+                           file.path(dict_dir, "data.parquet"))
+as_data_dict(kfm_info, data = lobster,
+             file = file.path(dict_dir, "data-dict.yaml"),
+             source = "data.parquet")
+```
+
+The `source` argument records where the data are, so that the `data-dict` tool can check the dictionary against the data, for example with `data-dict validate-data data-dict.yaml` run in `dict_dir`.  Note that `griddap()` returns time as character strings.  Convert the column with `as.POSIXct(x$data$time, format = "%Y-%m-%dT%H:%M:%S", tz = "UTC")` before writing the Parquet file.
+
+
+
 ### Reading data from a netCDF file. {#ncdf4}
 
 Here we give a brief summary of how to read in part of the data from a netCDF file.  The basic steps are:

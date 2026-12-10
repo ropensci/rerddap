@@ -1,0 +1,90 @@
+$version: 0.1.0
+$learn_more: https://data-dict.tidyverse.org/
+version:
+  date: '2026-12-10'
+name: jplMURSST41
+label: Multi-scale Ultra-high Resolution (MUR) SST Analysis fv04.1, Global, 0.01°,
+  2002-present, Daily
+description: This is a merged, multi-sensor L4 Foundation Sea Surface Temperature
+  (SST) analysis product from Jet Propulsion Laboratory (JPL). This daily, global,
+  Multi-scale, Ultra-high Resolution (MUR) Sea Surface Temperature (SST) 1-km data
+  set, Version 4.1, is produced at JPL under the NASA MEaSUREs program. For details,
+  see https://podaac.jpl.nasa.gov/dataset/MUR-JPL-L4-GLOB-v4.1 . This dataset is part
+  of the Group for High-Resolution Sea Surface Temperature (GHRSST) project. The data
+  for the most recent 7 days is usually revised everyday.  The data for other days
+  is sometimes revised.
+details: |-
+  - Institution: NASA JPL
+  - Creator: JPL MUR SST project
+  - Creator URL: https://podaac.jpl.nasa.gov/dataset/MUR-JPL-L4-GLOB-v4.1
+  - License: These data are available free of charge under the JPL PO.DAAC data policy. The data may be used and redistributed for free but is not intended for legal use, since it may contain inaccuracies. Neither the data Contributor, ERD, NOAA, nor the United States Government, nor any of their employees or contractors, makes any warranty, express or implied, including warranties of merchantability and fitness for a particular purpose, or assumes any legal liability for the accuracy, completeness, or usefulness, of this information.
+  - More information: https://podaac.jpl.nasa.gov/dataset/MUR-JPL-L4-GLOB-v4.1
+  - References: https://podaac.jpl.nasa.gov/dataset/MUR-JPL-L4-GLOB-v4.1
+  - Longitude coverage of this extract: -140 to -105
+  - Latitude coverage of this extract: 22 to 51
+  - Time coverage of this extract: 2026-12-09T09:00:00 to 2026-12-09T09:00:00
+  - ERDDAP server: https://upwell.pfeg.noaa.gov/erddap
+origin: https://upwell.pfeg.noaa.gov/erddap/griddap/jplMURSST41.nc?analysed_sst[(last):1:(last)][(22):1:(51)][(-140):1:(-105)]
+tables:
+- name: jplMURSST41
+  columns:
+  - name: longitude
+    label: Longitude
+    details: |-
+      ERDDAP attributes:
+      - standard_name: longitude
+      - ioos_category: Location
+      - valid_min: -180.0
+      - valid_max: 180.0
+    type: number(quantity)
+    units: degrees_east
+    constraints:
+    - required
+    range:
+    - -140.0
+    - -105.0
+  - name: latitude
+    label: Latitude
+    details: |-
+      ERDDAP attributes:
+      - standard_name: latitude
+      - ioos_category: Location
+      - valid_min: -90.0
+      - valid_max: 90.0
+    type: number(quantity)
+    units: degrees_north
+    constraints:
+    - required
+    range:
+    - 22.0
+    - 51.0
+  - name: time
+    label: reference time of sst field
+    description: Nominal time of analyzed fields
+    details: |-
+      ERDDAP attributes:
+      - standard_name: time
+      - ioos_category: Time
+    type: datetime
+    time_zone: UTC
+    constraints:
+    - required
+    range:
+    - 2026-12-09T09:00:00
+    - 2026-12-09T09:00:00
+  - name: analysed_sst
+    label: Analysed Sea Surface Temperature
+    description: Interim near-real-time (nrt) version using Multi-Resolution Variational
+      Analysis (MRVA) method for interpolation; to be replaced by Final version
+    details: |-
+      ERDDAP attributes:
+      - standard_name: sea_surface_foundation_temperature
+      - ioos_category: Temperature
+      - _FillValue: -7.768000000000001
+      - valid_min: -7.767000000000003
+      - valid_max: 57.767
+    type: number(quantity)
+    units: degree_C
+    range:
+    - 4.232
+    - 29.155

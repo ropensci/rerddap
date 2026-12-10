@@ -40,7 +40,8 @@ Imports:
 Suggests:
     knitr,
     plotly,
-    rmarkdown
+    rmarkdown,
+    yaml
 VignetteBuilder: knitr
 X-schema.org-applicationCategory: Climate
 X-schema.org-keywords: earth, science, climate, precipitation, temperature, storm, buoy, NOAA

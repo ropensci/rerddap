@@ -1,6 +1,6 @@
 ---
 name: rerddap
-description: Help users write correct R code with rerddap to search, retrieve, cache, or convert oceanographic and environmental data from ERDDAP(TM) servers. Use when users need to call info(), griddap(), tabledap(), ed_search(), ed_search_adv(), global_search(), estimate request size, manage the rerddap cache, point at a non-default ERDDAP server, or convert times/units/FIPS codes/keywords via rerddap's convert_* helpers.
+description: Help users write correct R code with rerddap to search, retrieve, cache, or convert oceanographic and environmental data from ERDDAP(TM) servers. Use when users need to call info(), griddap(), tabledap(), ed_search(), ed_search_adv(), global_search(), estimate request size, manage the rerddap cache, point at a non-default ERDDAP server, convert times/units/FIPS codes/keywords via rerddap's convert_* helpers, or write a data-dict.yaml data dictionary from ERDDAP metadata (as_data_dict()).
 metadata:
   author: Roy Mendelssohn (@rmendels)
   version: "1.3.1"
@@ -200,6 +200,22 @@ attr(chl, 'datasetid'); attr(chl, 'path'); attr(chl, 'url')   # metadata lives i
 browse(chl)                                                    # open the dataset's ERDDAP info page
 ```
 
+## Data Dictionaries: as_data_dict()
+
+`as_data_dict()` (new in 1.3.1) turns `info()` metadata into a [data-dict.yaml](https://data-dict.tidyverse.org/) data dictionary (spec 0.1.0, the Posit/tidyverse format that querychat reads). It returns a `data_dict` list, and it writes YAML only when `file` is given; writing needs the `yaml` package (Suggests). It makes no network request.
+
+```r
+out <- info('erdCinpKfmBT')
+as_data_dict(out)                          # all variables; ranges from actual_range
+res <- tabledap(out, fields = c('station', 'time', 'depth'), 'time>=2007-06-24', 'time<=2007-07-01')
+as_data_dict(out, data = res,              # only downloaded columns; observed ranges/examples
+             file = 'data-dict.yaml', source = 'data.parquet')
+```
+
+- With `data`, every limit describes the extract only: column ranges, examples, and the time/space coverage in the dataset `details`. Dataset-wide `info()` limits are never used. A column that is all missing in the extract gets an open range (`[-.inf, .inf]`) plus a `todo`.
+- Without `data`, String and identifier columns are left untyped and carry a `todo` (the spec requires `examples`, which come only from data). Pass `data` for a complete dictionary.
+- `source` must be a Parquet file you write yourself, e.g. with `nanoparquet::write_parquet()`. The data-dict validator cannot read ERDDAP's own parquet output, and the time column from `griddap()` is character, so convert it with `as.POSIXct(..., tz = 'UTC')` first.
+
 ## Error Handling
 
 As of rerddap 1.3.1, network failures (server unreachable, curl error) raise a classed error, `rerddap_http_error`, instead of ending the R session. Catch it specifically so other errors still surface:
@@ -271,6 +287,7 @@ key_words(cf = 'air_pressure')                     # CF standard name -> GCMD sc
 | Fetch tabular data | `tabledap()` |
 | Estimate download size before fetching | `estimate_griddap_size()` |
 | Open a dataset's info page in the browser | `browse()` |
+| Metadata -> data-dict.yaml data dictionary | `as_data_dict()` |
 | Cache management | `cache_setup()`, `cache_info()`, `cache_list()`, `cache_details()`, `cache_delete()`, `cache_delete_all()` |
 | Time conversion | `convert_time()` |
 | Units conversion (UDUNITS <-> UCUM) | `convert_units()` |
